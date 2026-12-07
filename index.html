@@ -1,7 +1,9 @@
+
 <!DOCTYPE html>
 <html>
 <head>
     <title>Log Book</title>
+
     <style>
         body {
             font-family: 'Poppins', sans-serif;
@@ -10,9 +12,12 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
         }
+
         .form-container {
             background-color: white;
             color: black;
@@ -20,9 +25,11 @@
             border-radius: 12px;
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
             width: 600px;
+            max-width: 100%;
             box-sizing: border-box;
             position: relative;
         }
+
         .form-container::before {
             content: '';
             display: block;
@@ -35,21 +42,27 @@
             border-top-left-radius: 12px;
             border-top-right-radius: 12px;
         }
+
         h1 {
             font-weight: bold;
             color: black;
             text-align: center;
         }
+
         h5 {
             font-weight: 80;
             text-align: center;
             color: black;
         }
+
         label, input, select, option {
             color: black;
             font-family: 'Poppins', sans-serif;
         }
-        input[type="text"], input[type="date"], select {
+
+        input[type="text"],
+        input[type="date"],
+        select {
             background-color: #f0f0f0;
             color: black;
             border: 1px solid #ccc;
@@ -59,6 +72,7 @@
             border-radius: 12px;
             font-family: 'Poppins', sans-serif;
         }
+
         .submit-button {
             background-color: #d6ff9c;
             color: black;
@@ -73,6 +87,12 @@
             border-radius: 12px;
             width: 100%;
         }
+
+        .submit-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .footer {
             text-align: left;
             margin-top: 20px;
@@ -80,180 +100,288 @@
             font-family: 'Poppins', sans-serif;
             font-size: 10px;
         }
+
         .thank-you {
             text-align: center;
             font-size: 18px;
             color: black;
             margin-top: 20px;
         }
+
+        .loading-message {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
     </style>
+
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
     <script>
+
+        // =====================================
+        // CONFIGURATION
+        // =====================================
+
+        const WEB_APP_URL =
+            'https://script.google.com/macros/s/AKfycbzwVFH2RKpmmuaWd4X_hMk_BgDVBkULX2jehRdld5LMJNJxJVAQmdHmuyd8pVb5gYvMxQ/exec';
+
+
+        // =====================================
+        // FETCH IP ADDRESS
+        // =====================================
+
         async function fetchIP() {
-            const response = await fetch('https://api.ipify.org?format=json');
-            const data = await response.json();
-            document.getElementById('ipField').value = data.ip;
+            try {
+                const response = await fetch(
+                    'https://api.ipify.org?format=json'
+                );
+
+                const data = await response.json();
+
+                document.getElementById('ipField').value = data.ip;
+
+            } catch (error) {
+                console.error('Unable to fetch IP address:', error);
+            }
         }
 
+
+        // =====================================
+        // DYNAMIC AGENT NAME DROPDOWN
+        // =====================================
+
+        function loadAgents() {
+
+            const dropdown = document.getElementById('emaildropdown');
+
+            dropdown.innerHTML =
+                '<option value="">Loading agents...</option>';
+
+            window.handleAgentsResponse = function(data) {
+
+                dropdown.innerHTML =
+                    '<option value="">Select Agent</option>';
+
+                if (
+                    data &&
+                    data.success &&
+                    Array.isArray(data.agents) &&
+                    data.agents.length > 0
+                ) {
+
+                    data.agents.forEach(function(agent) {
+
+                        const option = document.createElement('option');
+
+                        option.value = agent;
+                        option.textContent = agent;
+
+                        dropdown.appendChild(option);
+
+                    });
+
+                } else {
+
+                    dropdown.innerHTML =
+                        '<option value="">No agents available</option>';
+
+                }
+
+            };
+
+            const script = document.createElement('script');
+
+            script.src =
+                WEB_APP_URL + '?callback=handleAgentsResponse';
+
+            script.onerror = function() {
+
+                dropdown.innerHTML =
+                    '<option value="">Unable to load agents. Please refresh.</option>';
+
+            };
+
+            document.body.appendChild(script);
+
+        }
+
+
+        // =====================================
+        // FORM SUBMISSION
+        // =====================================
+
         window.onload = function() {
+
+            // Load IP address
             fetchIP();
 
+            // Load dynamic agent names
+            loadAgents();
+
             const form = document.getElementById('myForm');
+
             form.addEventListener('submit', async function(e) {
-                e.preventDefault(); // prevent redirect
+
+                e.preventDefault();
+
+                const submitButton =
+                    form.querySelector('.submit-button');
+
+                submitButton.disabled = true;
+                submitButton.value = 'Submitting...';
 
                 const formData = new FormData(form);
 
                 try {
+
                     await fetch(form.action, {
                         method: 'POST',
                         body: formData
                     });
 
-                    // Replace form with thank-you message
-                    form.innerHTML = '<p class="thank-you">✅ Thank you! Your log has been recorded.</p>';
+                    form.innerHTML =
+                        '<p class="thank-you">✅ Thank you! Your log has been recorded.</p>';
+
                 } catch (error) {
-                    form.innerHTML = '<p class="thank-you" style="color:red;">❌ Something went wrong. Please try again.</p>';
+
+                    console.error('Submission error:', error);
+
+                    submitButton.disabled = false;
+                    submitButton.value = 'Submit';
+
+                    alert(
+                        'Something went wrong. Please try again.'
+                    );
+
                 }
+
             });
+
         };
+
     </script>
+
 </head>
+
 <body>
+
     <div class="form-container">
+
         <h1>Mission Control Center Log Book</h1>
+
         <h5>Stay Watchful, Be Undaunted</h5>
-        <form id="myForm" action="https://script.google.com/macros/s/AKfycbzwVFH2RKpmmuaWd4X_hMk_BgDVBkULX2jehRdld5LMJNJxJVAQmdHmuyd8pVb5gYvMxQ/exec" method="POST">
-            
-            <label for="shiftfield"><b>Shift Date:</b></label>
-            <input type="date" id="shiftfield" name="shiftDate" required><br><br>
 
-            <label for="emaildropdown"><b>Agent Name</b></label><br>
-            <select id="emaildropdown" name="emaildropdown" required>
-                <option value="--">--</option>
-                <option value="Dalyn Pawaan">Dalyn Pawaan</option>
-                <option value="Sai Adventurado">Sai Adventurado</option>
-                <option value="Lou Van Erick Piansay">Lou Van Erick Piansay</option>
-                <option value="Vince Javier">Vince Javier</option>
-                <option value="Jazer Demdam">Jazer Demdam</option>
-                <option value="Prince Elardo">Prince Elardo</option>
-                <option value="Laurence Lamera">Laurence Lamera</option>
-                <option value="Anec Jun Monreal">Anec Jun Monreal</option>
-                <option value="Neil Sumayang">Neil Sumayang</option>
-                <option value="Ciane Francis Villegas">Ciane Francis Villegas</option>
-                <option value="Mark John Torralba">Mark John Torralba</option>
-                <option value="Karlos Nicolas Mendoza">Karlos Nicolas Mendoza</option>
-                <option value="Drein Kyle Ponsaran">Drein Kyle Ponsaran</option>	
-                <option value="Kristoffer Kim Balbanida">Kristoffer Kim Balbanida</option>				
-                <option value="James Martin Aguirre">James Martin Aguirre</option> 
-                <option value="Reylan Sumagaysay">Reylan Sumagaysay</option>	
-                <option value="Arlha Mae Legada">Arlha Mae Legada</option>
-                <option value="Daniel Engelo Bautista">Daniel Engelo Bautista</option>
-                <option value="Roshan Louise Saluna">Roshan Louise Saluna</option>
-                <option value="Kenshin Vai Rojas">Kenshin Vai Rojas</option>		
-                <option value="Christilla Fev Leyso">Christilla Fev Leyso</option>
-                <option value="Daniela Señorin">Daniela Señorin</option>
-                <option value="Enri Louie Arceo">Enri Louie Arceo</option>		
-				<option value="Leona Mae Tasic">Leona Mae Tasic</option>
-				<option value="Mel Jared De Vera">Mel Jared De Vera</option>
-				<option value="Frank Ceamon Aguilar">Frank Ceamon Aguilar</option>
-				<option value="Gabriel Shian Llenares">Gabriel Shian Llenares</option>
-				<option value="Leo Jhon M. Bilan">Leo Jhon M. Bilan</option>
-				<option value="Leovic Layson">Leovic Layson</option>
-				<option value="Agustin Ryan Bathan">Agustin Ryan Bathan</option>
-				<option value="Joman Guardamano Salaspi">Joman Guardamano Salaspi</option>
-				<option value="Georen Traifalgar">Georen Traifalgar</option>
-				<option value="Uzzhee Gyle Ferrancullo">Uzzhee Gyle Ferrancullo</option>
-				<option value="Rycel John Legada">Rycel John Legada</option>  
-				<option value="Cyberg John Gumiran">Cyberg John Gumiran</option>  
-				<option value="Daniel Capungha IV">Daniel Capungha IV</option>  
-				<option value="Kenneth Laurence Bautista">Kenneth Laurence Bautista</option>
-				<option value="Kevin John Ablay">Kevin John Ablay</option>    
-				<option value="Rex Vianney Majesterio">Rex Vianney Majesterio</option>   
-				<option value="Daniel Capungha III">Daniel Capungha III</option>   
-				<option value="John Lloyd De La Cruz">John Lloyd De La Cruz</option>   
-				<option value="Eliziah Marie Abigail Calanza">Eliziah Marie Abigail Calanza</option>   
-				<option value="Godfrey Canedo">Godfrey Canedo</option>   
-				<option value="Princess Janril Jiloma">Princess Janril Jiloma</option>   
-				<option value="Rome Jon Cereneche">Rome Jon Cereneche</option>
-				<option value="Rex Vianney Majesterio">Rex Vianney Majesterio</option>
-				<option value="John Lloyd De La Cruz">John Lloyd De La Cruz</option>
-				<option value="Erica Dorias">Erica Dorias</option>
-				<option value="Shenna D. Delos Santos">Shenna D. Delos Santos</option>
-				<option value="Rik Mikhael Bendayon">Rik Mikhael Bendayon</option>
-				<option value="Joelory Cerilla Jr">Joelory Cerilla Jr</option>
-				<option value="Jana Jobel Enriquez">Jana Jobel Enriquez</option>
-				<option value="Dexter Ivan Foo">Dexter Ivan Foo</option>
-				<option value="Geraldine G. Diesto">Geraldine G. Diesto</option>
-				<option value="Jannah Liza Junio">Jannah Liza Junio</option>
-				<option value="Kent Harvey Pauner">Kent Harvey Pauner</option>
-				<option value="Moneric Valisno">Moneric Valisno</option>
-				<option value="Quisha Colleen Masote">Quisha Colleen Masote</option>
-				<option value="Jam Galve">Jam Galve</option>
-				<option value="Kropell Pink Atong">Kropell Pink Atong</option>
-				<option value="Ceazar Timothy Sepaya">Ceazar Timothy Sepaya</option>
-				<option value="Jean Asejo">Jean Asejo</option>
-				<option value="Jessa Sariego">Jessa Sariego</option>
-				<option value="Jesmar Alolod">Jesmar Alolod</option>
-				<option value="Jamir jayme">Jamir jayme</option>
-				<option value="Zeren Dela Cruz">Zeren Dela Cruz</option>
-				<option value="Ian Gallardo">Ian Gallardo</option>
-				<option value="Emmalou Mondejar">Emmalou Mondejar</option>
-				<option value="Rilyn Pelingon">Rilyn Pelingon</option>
-				<option value="Justine Pillada Gamarcha">Justine Pillada Gamarcha</option>
-				<option value="John Peter H. Balmes">John Peter H. Balmes</option>
-				<option value="Arjen Faith Silva">Arjen Faith Silva</option>
-				<option value="Katherine Latoza">Katherine Latoza</option>	
-				<option value="Marx Riel Galindo">Marx Riel Galindo</option>
-				<option value="Mary Christ Tobler">Mary Christ Tobler</option>
-				<option value="Pauline Ann Macabotas">Pauline Ann Macabotas</option>
-				<option value="Lirg Doan Villarde">Lirg Doan Villarde</option>
-				<option value="Mark Elexis Faustino">Mark Elexis Faustino</option>
-				<option value="Cywyn Kryle Tanoy">Cywyn Kryle Tanoy</option>
-				<option value="Janile Alys Kaye Junio">Janile Alys Kaye Junio</option>
-				<option value="Ellen Grace Casetorno">Ellen Grace Casetorno</option>
-				<option value="Luke Fernan Alcorin">Luke Fernan Alcorin</option>
-				<option value="Jarred Carredo">Jarred Carredo</option>
-				<option value="Samuel John Tome">Samuel John Tome</option>
-				<option value="Jomel June Ebreo">Jomel June Ebreo</option>
-				<option value="Mary Rose Divinagracia">Mary Rose Divinagracia</option>
-				<option value="Khyl Bryan Bayoran">Khyl Bryan Bayoran</option>
-				<option value="James Ronald Cambel">James Ronald Cambel</option>
-				<option value="Lea Joy Japitana">Lea Joy Japitana</option>
-				<option value="John Ryan Salaysalay">John Ryan Salaysalay</option>
-				<option value="Mon Lurence Adventurado">Mon Lurence Adventurado</option>
-				<option value="Jun Soberano">Jun Soberano</option>
-				<option value="Claire Villacorte">Claire Villacorte</option>
-				<option value="Dane Joseph Junio">Dane Joseph Junio</option>
-				<option value="Allysa Casetorno">Allysa Casetorno</option>	
-				<option value="Kevin Ian Segovia">Kevin Ian Segovia</option>	
-				<option value="Casandra Grace Conde">Casandra Grace Conde</option>				
-				<option value="Maxine Marie Catacutan">Maxine Marie Catacutan</option>	
-				<option value="Rico Palma">Rico Palma</option>	
-				<option value="Kevin Robles">Kevin Robles</option>	
-           </select>      
+        <form
+            id="myForm"
+            action="https://script.google.com/macros/s/AKfycbzwVFH2RKpmmuaWd4X_hMk_BgDVBkULX2jehRdld5LMJNJxJVAQmdHmuyd8pVb5gYvMxQ/exec"
+            method="POST"
+        >
+
+            <!-- SHIFT DATE -->
+
+            <label for="shiftfield">
+                <b>Shift Date:</b>
+            </label>
+
+            <input
+                type="date"
+                id="shiftfield"
+                name="shiftDate"
+                required
+            >
 
             <br><br>
-            <label for="statusdropdown"><b>Status</b></label><br>
-            <select id="statusdropdown" name="statusdropdown" required>
+
+
+            <!-- AGENT NAME - DYNAMIC -->
+
+            <label for="emaildropdown">
+                <b>Agent Name</b>
+            </label>
+
+            <br>
+
+            <select
+                id="emaildropdown"
+                name="emaildropdown"
+                required
+            >
+
+                <option value="">
+                    Loading agents...
+                </option>
+
+            </select>
+
+            <br><br>
+
+
+            <!-- STATUS -->
+
+            <label for="statusdropdown">
+                <b>Status</b>
+            </label>
+
+            <br>
+
+            <select
+                id="statusdropdown"
+                name="statusdropdown"
+                required
+            >
+
                 <option value="SHIFT START">SHIFT START</option>
+
                 <option value="BREAK1 START">BREAK1 START</option>
+
                 <option value="BREAK1 END">BREAK1 END</option>
+
                 <option value="LUNCH START">LUNCH START</option>
+
                 <option value="LUNCH END">LUNCH END</option>
+
                 <option value="BREAK2 START">BREAK2 START</option>
+
                 <option value="BREAK2 END">BREAK2 END</option>
-                <option value="SHIFT END">SHIFT END</option>     
-            </select>      
+
+                <option value="SHIFT END">SHIFT END</option>
+
+            </select>
 
             <br><br>
-            <input type="hidden" id="ipField" name="ipAddress">
-            
-            <input type="submit" value="Submit" class="submit-button">
+
+
+            <!-- IP ADDRESS -->
+
+            <input
+                type="hidden"
+                id="ipField"
+                name="ipAddress"
+            >
+
+
+            <!-- SUBMIT BUTTON -->
+
+            <input
+                type="submit"
+                value="Submit"
+                class="submit-button"
+            >
+
         </form>
+
+
+        <!-- FOOTER -->
+
         <div class="footer">
-            Created by:<br>ralph.ai<br><br>
+
+            Created by:<br>
+            ralph.ai<br><br>
+
         </div>
+
     </div>
+
 </body>
 </html>
